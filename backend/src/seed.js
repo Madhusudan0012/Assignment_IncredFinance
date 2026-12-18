@@ -1,4 +1,4 @@
-import { openDb } from './db.js';
+import { openDb, inTransaction } from './db.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const db = openDb();
@@ -37,13 +37,13 @@ const loan = (book, user, borrowedDaysAgo) => [
 // Bob has one overdue loan (borrowed 20 days ago); Alice has one normal loan.
 const loans = [loan(3, 3, 20), loan(5, 2, 2), loan(6, 4, 5)];
 
-db.transaction(() => {
+inTransaction(db, () => {
   const u = db.prepare('INSERT INTO users (id, name, email, role) VALUES (?, ?, ?, ?)');
   const b = db.prepare('INSERT INTO books (id, title, author, total_copies) VALUES (?, ?, ?, ?)');
   const l = db.prepare('INSERT INTO loans (book_id, user_id, borrowed_at, due_at) VALUES (?, ?, ?, ?)');
   users.forEach((r) => u.run(...r));
   books.forEach((r) => b.run(...r));
   loans.forEach((r) => l.run(...r));
-})();
+});
 
 console.log(`Seeded ${users.length} users, ${books.length} books, ${loans.length} loans.`);

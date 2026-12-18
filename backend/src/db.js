@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -25,9 +25,24 @@ CREATE INDEX IF NOT EXISTS idx_loans_active ON loans(returned_at, user_id, book_
 `;
 
 export function openDb(file = process.env.DB_FILE || 'library.db') {
-  const db = new Database(file);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
   return db;
+}
+
+/**
+ * Runs fn inside a write transaction. BEGIN IMMEDIATE takes SQLite's write lock up front,
+ * so the checks and writes inside fn cannot interleave with another writer.
+ */
+export function inTransaction(db, fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
 }

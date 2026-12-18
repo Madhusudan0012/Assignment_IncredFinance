@@ -4,7 +4,7 @@ Angular frontend + Node.js (Express) backend with SQLite. No real auth: pick a m
 
 ## Run it
 
-Requires Node.js 18+ (tested on 22).
+Requires Node.js 22.13 or newer (uses the built-in `node:sqlite`, so there are no native modules to compile). It prints an "ExperimentalWarning" about SQLite on start; that is expected.
 
 ```bash
 # Terminal 1 - backend (http://localhost:3000)
@@ -37,7 +37,7 @@ Seed data: 12 books (several with 1 copy, others with 2-4), 1 librarian, 3 membe
 1. Loan period is 14 days from borrowing.
 2. A member can have at most 3 active loans.
 3. Overdue is computed on read (`dueAt < now` and not returned) and returned as `overdue: true`; the UI highlights these rows with an OVERDUE badge.
-4. Last copy: the availability check and the insert run inside one SQLite write transaction (`BEGIN IMMEDIATE`), so two simultaneous borrowers cannot both succeed. The loser gets `409 BOOK_UNAVAILABLE`. A test covers this.
+4. Last copy: the availability check and the insert run inside one SQLite write transaction (`BEGIN IMMEDIATE`, see `inTransaction` in `db.js`), so two simultaneous borrowers cannot both succeed. The loser gets `409 BOOK_UNAVAILABLE`. A test covers this.
 
 Extra rules I added: a member cannot borrow a second copy of a book they already hold; members can only return their own loans; librarians can return any loan.
 
@@ -65,7 +65,7 @@ The client sends `X-User-Id: <id>` on every call. The backend loads the user and
 ## Design notes
 
 - Rules live in one service, separate from the HTTP layer, with an injectable clock so overdue logic is testable.
-- SQLite via `better-sqlite3` (synchronous), which makes the transaction-based concurrency guarantee simple.
+- SQLite via Node's built-in `node:sqlite` (synchronous), which makes the transaction-based concurrency guarantee simple and avoids native build steps.
 - Frontend uses standalone components and signals. `loan-table` is shared between the member and librarian views.
 
 ## AI usage note

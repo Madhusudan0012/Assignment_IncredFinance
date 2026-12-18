@@ -1,4 +1,5 @@
 import { HttpError } from './errors.js';
+import { inTransaction } from './db.js';
 
 export const LOAN_PERIOD_DAYS = 14;
 export const MAX_ACTIVE_LOANS = 3;
@@ -50,10 +51,10 @@ export function createLoanService(db, now = () => new Date()) {
       .all(like, like);
   }
 
-  // better-sqlite3 transactions are synchronous and SQLite allows one writer at a time,
+  // node:sqlite is synchronous and the transaction takes SQLite's write lock (BEGIN IMMEDIATE),
   // so the availability check and the insert below cannot interleave with another borrow.
   // That is what guarantees exactly one winner for the last copy.
-  const borrowTx = db.transaction((userId, bookId) => {
+  const borrow = (userId, bookId) => inTransaction(db, () => {
     const book = getBook.get(bookId);
     if (!book) throw new HttpError(404, 'BOOK_NOT_FOUND', 'Book not found.');
 
@@ -76,10 +77,10 @@ export function createLoanService(db, now = () => new Date()) {
     const { lastInsertRowid } = insertLoan.run(
       bookId, userId, borrowed.toISOString(), due.toISOString()
     );
-    return lastInsertRowid;
+    return Number(lastInsertRowid);
   });
 
-  const returnTx = db.transaction((loanId, actor) => {
+  const returnLoan = (loanId, actor) => inTransaction(db, () => {
     const loan = getLoan.get(loanId);
     if (!loan) throw new HttpError(404, 'LOAN_NOT_FOUND', 'Loan not found.');
     if (actor.role !== 'librarian' && loan.user_id !== actor.id) {
@@ -94,12 +95,10 @@ export function createLoanService(db, now = () => new Date()) {
   return {
     listBooks,
     borrow(userId, bookId) {
-      const loanId = borrowTx.immediate(userId, bookId);
+      const loanId = borrow(userId, bookId);
       return withOverdue(db.prepare(`${loanView} AND l.id = ?`).get(loanId));
     },
-    returnLoan(loanId, actor) {
-      returnTx.immediate(loanId, actor);
-    },
+    returnLoan,
     listActiveLoans() {
       return db.prepare(`${loanView} ORDER BY l.due_at`).all().map(withOverdue);
     },
