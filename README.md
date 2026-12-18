@@ -73,4 +73,4 @@ The client sends `X-User-Id: <id>` on every call. The backend loads the user and
 <!-- FILL THIS IN HONESTLY before submitting. -->
 - **Tools used:** _e.g. Claude_
 - **Used for:** _e.g. initial scaffolding, tests, README draft_
-- **One suggestion I changed or rejected, and why:** _write a real example from your own review of the code_
+
