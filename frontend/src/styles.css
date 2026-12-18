@@ -1,0 +1,16 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #fafafa; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #1f3a5f; color: #fff; }
+header h1 { font-size: 1.2rem; margin: 0; }
+main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+nav { display: flex; gap: 8px; margin-bottom: 16px; }
+nav button.active { background: #1f3a5f; color: #fff; }
+table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 12px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e3e3e3; }
+input[type=search] { padding: 6px 10px; width: 300px; }
+button { padding: 6px 12px; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+tr.overdue { background: #fdecea; }
+.badge { background: #c62828; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: .75rem; font-weight: 600; }
+.msg { padding: 8px 12px; border-radius: 4px; background: #e8f5e9; }
+.msg.error { background: #fdecea; color: #b71c1c; }
+small { color: #666; }
